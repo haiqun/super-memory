@@ -73,3 +73,29 @@ class InstallTests(unittest.TestCase):
                     result = self.run_script(script, *args)
                     self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                     self.assertFalse(self.profile.exists())
+
+
+class SkillTextTests(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(PROJECT))
+        self.addCleanup(lambda: sys.path.remove(str(PROJECT)))
+        import install
+        self.install = install
+
+    def test_runtime_keeps_scheduler_self_check_with_repo_path(self):
+        text = self.install.skill_text("codex", True)
+        self.assertIn("super-memory:runtime-check", text)
+        self.assertNotIn("@SUPERMEMORY_REPO@", text)
+        self.assertIn(f"bash {self.install.REPO}/install.sh --resume", text)
+
+    def test_non_runtime_strips_scheduler_self_check(self):
+        text = self.install.skill_text("codex", False)
+        self.assertNotIn("super-memory:runtime-check", text)
+        self.assertNotIn("runtime-loop", text)
+        self.assertNotIn("pgrep", text)
+        self.assertNotIn("@SUPERMEMORY_REPO@", text)
+
+    def test_other_harnesses_have_no_self_check(self):
+        for worker in ("kimi", "opencode", "claude"):
+            with self.subTest(worker=worker):
+                self.assertNotIn("super-memory:runtime-check", self.install.skill_text(worker, True))

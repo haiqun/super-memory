@@ -15,6 +15,14 @@ SM=@SUPERMEMORY_CLI@
 
 ## 协议一：任务开始时召回记忆（必做）
 
+<!-- super-memory:runtime-check:start -->
+先确保后台蒸馏调度循环在运行（仅 Agent Runtime / K8s Pod；循环已在跑时该命令立即返回，无副作用，Pod 重建后由首次会话自动恢复）：
+
+```bash
+pgrep -f "install.py --runtime-loop" >/dev/null 2>&1 || bash @SUPERMEMORY_REPO@/install.sh --resume >/dev/null 2>&1 || true
+```
+<!-- super-memory:runtime-check:end -->
+
 每个非平凡任务开始时，先用任务关键词召回相关记忆（检索是纯关键词匹配，一次带上 2~3 个改写查询：中英互换、同义词、上位/下位词）：
 
 ```bash

@@ -65,8 +65,15 @@ def update_instructions(path: Path, block: str | None) -> None:
         write_text(path, content)
 
 
-def skill_text(worker: str) -> str:
+RUNTIME_CHECK = re.compile(
+    r"(?ms)^<!-- super-memory:runtime-check:start -->[ \t]*\n.*?^<!-- super-memory:runtime-check:end -->[ \t]*\n?")
+
+
+def skill_text(worker: str, runtime: bool) -> str:
     text = (REPO / worker / "SKILL.md").read_text(encoding="utf-8")
+    text = text.replace("@SUPERMEMORY_REPO@", str(REPO))
+    if not runtime:
+        text = RUNTIME_CHECK.sub("", text)
     if WINDOWS:
         text = text.replace(" > /tmp/sm-pending.json", " --output $pending")
         text = text.replace("/tmp/sm-pending.json", "$pending").replace("/tmp/sm-ops.json", "$ops")
@@ -90,7 +97,7 @@ def snippet(worker: str, skill: Path, filename: str) -> str:
 def install_harness(worker: str, home: Path, runtime: bool) -> None:
     filename = "CLAUDE.md" if worker == "claude" else "AGENTS.md"
     skill = home / "skills" / "super-memory" / "SKILL.md"
-    write_text(skill, skill_text(worker))
+    write_text(skill, skill_text(worker, runtime))
     block = snippet(worker, skill, filename)
     managed = False
     try:

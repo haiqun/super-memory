@@ -48,7 +48,7 @@ class PlatformInstallTests(unittest.TestCase):
         with mock.patch.object(install, "WINDOWS", True), mock.patch.object(install, "CLI", self.root / "it's" / "supermemory.exe"):
             for worker in install.WORKERS:
                 with self.subTest(worker=worker):
-                    text = install.skill_text(worker)
+                    text = install.skill_text(worker, False)
                     self.assertIn("it''s", text)
                     self.assertIn("& $SM pending --json --limit 5 --output $pending", text)
                     self.assertIn("& $SM apply --ops $ops --checkpoint $pending", text)
