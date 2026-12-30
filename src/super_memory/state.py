@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
 from .locks import file_lock
 
-DEFAULT_STATE_DIR = Path.home() / ".super-memory"
+DEFAULT_STATE_DIR = Path(os.environ.get("SUPER_MEMORY_DIR") or Path.home() / ".super-memory").expanduser()
 
 
 class StateError(Exception):

@@ -16,6 +16,7 @@ from xml.sax.saxutils import escape
 
 from super_memory.harnesses import HOME_VARIABLES, WORKERS, find_binary
 from super_memory.locks import file_lock
+from super_memory.state import DEFAULT_STATE_DIR
 
 LABEL = "com.supermemory.digest"
 UNIT = "supermemory-digest"
@@ -25,7 +26,7 @@ INTERVAL = 300
 
 
 def memory_dir() -> Path:
-    return Path.home() / ".super-memory"
+    return DEFAULT_STATE_DIR
 
 
 def settings_path() -> Path:

@@ -548,8 +548,10 @@ def main(argv: list[str] | None = None) -> int:
         prog="supermemory",
         description="Distill AI agent (codex / opencode / Kimi Code / Claude Code) session logs into an LLM-curated memory wiki.",
     )
-    ap.add_argument("--wiki-dir", default=str(DEFAULT_WIKI_DIR), help="wiki directory (default: ~/.super-memory/wiki)")
-    ap.add_argument("--state-dir", default=str(DEFAULT_STATE_DIR), help="state directory (default: ~/.super-memory)")
+    ap.add_argument("--wiki-dir", default=str(DEFAULT_WIKI_DIR),
+                    help="wiki directory (default: $SUPER_MEMORY_DIR/wiki or ~/.super-memory/wiki)")
+    ap.add_argument("--state-dir", default=str(DEFAULT_STATE_DIR),
+                    help="state directory (default: $SUPER_MEMORY_DIR or ~/.super-memory)")
     sub = ap.add_subparsers(dest="command", required=True)
 
     p_ingest = sub.add_parser("ingest", help="parse new log bytes and distill them into the wiki")

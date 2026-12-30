@@ -184,6 +184,8 @@ cat ~/.super-memory/wiki/index.md       # 浏览全部记忆页（markdown，可
 supermemory [--wiki-dir DIR] [--state-dir DIR] <command>
 ```
 
+两个目录默认都在 `~/.super-memory` 下（`--state-dir` 即该目录，`--wiki-dir` 为其 `wiki/` 子目录）；设置 `SUPER_MEMORY_DIR` 可整体迁移这个根目录，显式传参始终优先。
+
 | 命令 | 说明 |
 |---|---|
 | `pending [--json] [--limit N] [--idle-seconds N] [--source S]...` | 列出有待消化的会话；`--json` 输出 checkpoint 供 `apply` 使用，`deferred_sessions` 表示因仍在活跃而推迟的数量。`--idle-seconds N` 只返回至少 N 秒未更新的会话，默认 0 不过滤；被推迟的会话不会推进游标。`--source codex\|opencode\|kimi\|claude` 可重复，缺省自动探测本机已有的 harness；`--sessions-dir` / `--storage-dir` / `--db-path` / `--kimi-home` / `--claude-home` 可覆盖默认数据位置（Codex 默认读 `${CODEX_HOME:-~/.codex}/sessions`。OpenCode 默认优先读 SQLite，单独指定 `--storage-dir` 时读取该 JSON 目录。Kimi Code 默认读 `${KIMI_CODE_HOME:-~/.kimi-code}`；Claude Code 默认读 `${CLAUDE_CONFIG_DIR:-~/.claude}`） |

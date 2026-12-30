@@ -185,6 +185,8 @@ cat ~/.super-memory/wiki/index.md       # browse all memory pages (markdown; ope
 supermemory [--wiki-dir DIR] [--state-dir DIR] <command>
 ```
 
+Both directories default under `~/.super-memory` (`--state-dir` to it, `--wiki-dir` to its `wiki/` subdirectory); set `SUPER_MEMORY_DIR` to relocate that base directory. Explicit flags always win.
+
 | Command | Description |
 |---|---|
 | `pending [--json] [--limit N] [--idle-seconds N] [--source S]...` | List sessions pending digestion; `--json` emits a checkpoint for `apply`, and `deferred_sessions` counts sessions postponed because they are still active. `--idle-seconds N` includes only sessions unchanged for at least N seconds (default 0 = no filter); deferred sessions do not advance cursors. `--source codex\|opencode\|kimi\|claude` is repeatable, defaults to auto-detecting installed harnesses; `--sessions-dir` / `--storage-dir` / `--db-path` / `--kimi-home` / `--claude-home` override default data locations (Codex defaults to `${CODEX_HOME:-~/.codex}/sessions`. OpenCode prefers SQLite by default. Supplying only `--storage-dir` selects that JSON directory. Kimi Code defaults to `${KIMI_CODE_HOME:-~/.kimi-code}`; Claude Code defaults to `${CLAUDE_CONFIG_DIR:-~/.claude}`) |
