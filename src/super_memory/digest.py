@@ -241,6 +241,7 @@ def digest(args: argparse.Namespace) -> int:
                 return run_worker(worker, workdir, cli, state_dir, idle, limit)
             return retry_workers(worker, workdir, cli, state_dir, idle, limit)
     except subprocess.CalledProcessError as error:
+        print(f"pending failed with exit code {error.returncode}", file=sys.stderr)
         return error.returncode
     except (OSError, ValueError) as error:
         print(f"digest: {error}", file=sys.stderr)
