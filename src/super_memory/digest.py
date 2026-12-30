@@ -147,7 +147,8 @@ def run_worker(worker: str, workdir: Path, cli: list[str], state_dir: Path, idle
             f"运行 {pending}，N 替换为 5 与本轮剩余配额的较小者。"
             f'把 ops JSON 写入 "{ops}"（UTF-8），然后执行 {apply}。'
             f"这些临时文件路径用于本轮。重复直至本轮处理 {limit} 个会话或没有积压。"
-            "无可记内容的会话也用 ops: [] 确认。完成后用一行总结，不要询问用户。"
+            "无可记内容的会话也用 ops: [] 确认。不要询问用户，不要做与记忆消化无关的事。"
+            "完成后用一行总结处理了几条会话、创建或更新了哪些页面。"
         )
         log(f"pending backlog found, starting {worker} digest ({limit} sessions max)")
         try:
