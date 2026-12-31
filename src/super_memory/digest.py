@@ -210,6 +210,23 @@ def retry_workers(preferred: str, workdir: Path, cli: list[str], state_dir: Path
     return status
 
 
+def sync_team(cli: list[str], state_dir: Path) -> None:
+    try:
+        if not (state_dir / "spaces.toml").stat().st_size:
+            return
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        print(f"team sync incomplete, continuing personal digest: {error}", file=sys.stderr)
+        return
+    try:
+        subprocess.run([*cli, "sync"], stdin=subprocess.DEVNULL, check=True)
+    except subprocess.CalledProcessError:
+        print("team sync incomplete, continuing personal digest", file=sys.stderr)
+    except OSError as error:
+        print(f"team sync incomplete, continuing personal digest: {error}", file=sys.stderr)
+
+
 def digest(args: argparse.Namespace) -> int:
     try:
         idle = args.idle_seconds
@@ -236,6 +253,7 @@ def digest(args: argparse.Namespace) -> int:
             if not acquired:
                 log("another digest is running, skip")
                 return 0
+            sync_team(cli, state_dir)
             if not ready(cli, idle):
                 return 0
             if args.only:

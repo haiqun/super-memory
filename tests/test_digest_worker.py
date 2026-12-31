@@ -97,6 +97,27 @@ with open(os.environ["SM_TEST_WORKER_CALLS"], "a") as calls:
     def assert_success(self, result: subprocess.CompletedProcess) -> None:
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_sync_before_empty_pending_and_failure_is_nonfatal(self) -> None:
+        self.env["SUPER_MEMORY_DIR"] = str(self.root / "custom memory")
+        config = Path(self.env["SUPER_MEMORY_DIR"]) / "spaces.toml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text("[spaces.test]\n")
+        self.write_executable(self.repo / ".venv/bin/supermemory", """
+import os, sys, json
+command = sys.argv[5]
+with open(os.environ["SM_TEST_PENDING_CALLS"], "a") as calls:
+    calls.write(json.dumps([command, sys.argv[2]]) + "\\n")
+if command == "sync":
+    sys.exit(2)
+print('{"sessions":[]}')
+""")
+        result = self.run_script()
+        self.assert_success(result)
+        self.assertIn("team sync incomplete", result.stderr)
+        self.assertEqual(self.read_calls(self.pending_calls),
+                         [[command, str(config.parent.resolve())] for command in ("sync", "pending")])
+        self.assertFalse(self.worker_calls.exists())
+
     def test_pinned_workers_override_available_codex(self) -> None:
         for worker in digest.WORKERS:
             self.record_worker(self.bin / worker, worker)
