@@ -29,13 +29,13 @@ def memory_dir() -> Path:
     return DEFAULT_STATE_DIR
 
 
-def settings_path() -> Path:
-    return memory_dir() / "schedule.json"
+def settings_path(root: Path | None = None) -> Path:
+    return (root if root is not None else memory_dir()) / "schedule.json"
 
 
-def settings() -> dict:
+def settings(root: Path | None = None) -> dict:
     try:
-        return json.loads(settings_path().read_text(encoding="utf-8"))
+        return json.loads(settings_path(root).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
 
@@ -235,7 +235,7 @@ def register(repo: Path, python: Path, homes: dict[str, Path], kind: str) -> Non
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
-    args = command(python, repo, "--run-scheduled")
+    args = [*command(python, repo, "--run-scheduled"), "--schedule-root", str(path.parent.resolve())]
     if kind == "launchd":
         launchd_register(args, env)
     elif kind == "systemd":
@@ -274,15 +274,17 @@ def unregister() -> None:
     settings_path().unlink(missing_ok=True)
 
 
-def run_scheduled(repo: Path, python: Path) -> int:
-    data = settings()
+def run_scheduled(repo: Path, python: Path, root: Path | None = None) -> int:
+    root = root if root is not None else memory_dir()
+    data = settings(root)
     if data.get("repo") != str(repo):
         return 0
     env = data["env"] | os.environ if data["kind"] == "launchd" else os.environ | data["env"]
+    env["SUPER_MEMORY_DIR"] = str(root.resolve())
     env.setdefault("SM_DIGEST_IDLE_SECONDS", "600")
     env.setdefault("SM_DIGEST_MAX_SESSIONS", "5")
     args = [str(python), "-X", "utf8", "-m", "super_memory.cli", "digest", "--workdir", str(repo)]
-    with (memory_dir() / "digest.log").open("a", encoding="utf-8") as log:
+    with (root / "digest.log").open("a", encoding="utf-8") as log:
         try:
             status = subprocess.run(args, cwd=repo, env=env, stdin=subprocess.DEVNULL, stdout=log,
                                     stderr=subprocess.STDOUT,

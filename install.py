@@ -71,8 +71,9 @@ RUNTIME_CHECK = re.compile(
 
 def skill_text(worker: str, runtime: bool) -> str:
     text = (REPO / worker / "SKILL.md").read_text(encoding="utf-8")
-    text = text.replace("@SUPERMEMORY_REPO@", str(REPO))
-    if not runtime:
+    if runtime:
+        text = text.replace("@SUPERMEMORY_RESUME@", shell_command([str(REPO / "install.sh")], False))
+    else:
         text = RUNTIME_CHECK.sub("", text)
     if WINDOWS:
         text = text.replace(" > /tmp/sm-pending.json", " --output $pending")
@@ -167,6 +168,7 @@ def main() -> int:
     action.add_argument("--resume", action="store_true", help="resume an enabled scheduler at container startup")
     action.add_argument("--runtime-loop", action="store_true", help=argparse.SUPPRESS)
     action.add_argument("--run-scheduled", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--schedule-root", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--no-scheduler", "--no-launchd", action="store_true",
                         help="install the CLI and Skills without changing scheduled tasks")
     parser.add_argument("--harness", choices=(*WORKERS, "all"), action="append",
@@ -182,7 +184,7 @@ def main() -> int:
             schedule.resume(REPO, PYTHON)
             return 0
         if args.run_scheduled:
-            return schedule.run_scheduled(REPO, PYTHON)
+            return schedule.run_scheduled(REPO, PYTHON, args.schedule_root)
         if args.runtime_loop:
             schedule.runtime_loop(REPO, PYTHON)
             return 0

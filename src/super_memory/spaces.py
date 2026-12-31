@@ -68,7 +68,7 @@ def check_personal_destination(path: Path, *state_dirs: Path) -> None:
 
 
 def _write(path: Path, text: str) -> None:
-    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
         tmp.write(text)
     Path(tmp.name).replace(path)
 
@@ -103,12 +103,23 @@ class Space:
         return self.repo.with_name(f".{self.name}.json")
 
     def matches(self, cwd: Path) -> bool:
-        return any(cwd.is_relative_to(Path(p).expanduser().resolve()) for p in self.projects)
+        for path in self.projects:
+            project = Path(path).expanduser().resolve()
+            if cwd.is_relative_to(project):
+                return True
+            # A case-insensitive volume can preserve a different spelling in cwd.
+            # Compare directory identities at the project depth, never lowercase paths.
+            depth = len(project.parts)
+            if depth > len(cwd.parts) or not project.is_dir():
+                continue
+            if project.samefile(Path(*cwd.parts[:depth])):
+                return True
+        return False
 
     def status(self) -> dict:
         invalid = {"error": "invalid sync status, run sync to rebuild"}
         try:
-            status = json.loads(self.status_path.read_text())
+            status = json.loads(self.status_path.read_text(encoding="utf-8-sig"))
         except FileNotFoundError:
             return {}
         except ValueError:
@@ -122,6 +133,21 @@ class Space:
         if "commit" in status and not _COMMIT_ID.fullmatch(status["commit"]):
             return invalid
         return status
+
+    def local_status(self) -> dict:
+        """Check that the last synced commit can still be used without a network connection."""
+        status = self.status()
+        if commit := status.get("commit"):
+            if not self._has_clone():
+                return {"error": "missing local clone, run sync to recover"}
+            try:
+                _git(self.repo, "cat-file", "-e", f"{commit}^{{commit}}")
+            except SpaceError:
+                return {"error": "synced commit unavailable, run sync to recover"}
+        return status
+
+    def _has_clone(self) -> bool:
+        return not self.repo.is_symlink() and (self.repo / ".git").is_dir()
 
     def _text(self, *args: str) -> str:
         return _git(self.repo, *args).decode().strip()
@@ -139,7 +165,7 @@ class Space:
             return commit
 
     def _update(self, previous: str | None) -> str:
-        if self.repo.is_symlink() or not (self.repo / ".git").is_dir():
+        if not self._has_clone():
             raise SpaceError("expected a dedicated Git clone")
         # Older clones may have inherited the user's clone.defaultRemoteName.
         local_branch = self._text("symbolic-ref", "--short", "HEAD")
@@ -199,7 +225,7 @@ class Space:
         commit = self.status().get("commit", "")
         if not commit:
             return []
-        if self.repo.is_symlink() or not (self.repo / ".git").is_dir():
+        if not self._has_clone():
             raise SpaceError("missing local clone")
         tree = _git(self.repo, "ls-tree", "-z", commit, "--", "pages/")
         blobs = []
@@ -233,7 +259,7 @@ def _check_name(name: str, spaces: dict[str, Space]) -> None:
 
 def load(root: Path) -> dict[str, Space]:
     try:
-        config = tomllib.loads((root / "spaces.toml").read_text())
+        config = tomllib.loads((root / "spaces.toml").read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {}
     entries = config.get("spaces", {})
@@ -279,6 +305,8 @@ def add(root: Path, name: str, url: str, projects: list[str]) -> None:
             spaces[name] = space
         elif space.url != url:
             raise SpaceError("name already bound to a different repository")
+        elif not space.local_status().get("commit"):
+            space.sync()
         space.projects = list(dict.fromkeys([*space.projects, *projects]))
         _save(root, spaces)
 

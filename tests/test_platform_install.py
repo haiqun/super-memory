@@ -52,6 +52,7 @@ class PlatformInstallTests(unittest.TestCase):
                     self.assertIn("it''s", text)
                     self.assertIn("& $SM pending --json --limit 5 --output $pending", text)
                     self.assertIn("& $SM apply --ops $ops --checkpoint $pending", text)
+                    self.assertIn('& $SM --wiki-dir "<记忆根目录>/wiki" search', text)
                     self.assertNotIn("/tmp/sm-", text)
             filename = "AGENTS.md"
             skill = self.root / "skills" / "super-memory" / "SKILL.md"
@@ -108,6 +109,21 @@ class PlatformInstallTests(unittest.TestCase):
             self.assertIn("@reboot", current)
             schedule.cron_update()
         self.assertEqual(current, original)
+
+    def test_scheduled_command_uses_registered_memory_root_without_shell_environment(self):
+        repo = self.root / "agent"
+        python = repo / ".venv/bin/python"
+        memory = self.root / "custom memory"
+        with mock.patch.object(schedule, "memory_dir", return_value=memory), mock.patch.object(
+            schedule, "systemd_register",
+        ) as register:
+            schedule.register(repo, python, {}, "systemd")
+        command = register.call_args.args[0]
+        self.assertEqual(command[-2:], ["--schedule-root", str(memory.resolve())])
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(schedule, "subprocess") as subprocess:
+            subprocess.run.return_value.returncode = 0
+            self.assertEqual(schedule.run_scheduled(repo, python, memory), 0)
+        self.assertEqual(subprocess.run.call_args.kwargs["env"]["SUPER_MEMORY_DIR"], str(memory.resolve()))
 
     def test_runtime_resume_uses_persistent_settings_and_does_not_duplicate_loop(self):
         repo = self.root / "agent"
