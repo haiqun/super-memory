@@ -92,7 +92,7 @@ class SkillTextTests(unittest.TestCase):
         text = self.install.skill_text("codex", False)
         self.assertNotIn("super-memory:runtime-check", text)
         self.assertNotIn("runtime-loop", text)
-        self.assertNotIn("pgrep", text)
+        self.assertNotIn("install.sh --resume", text)
         self.assertNotIn("@SUPERMEMORY_REPO@", text)
 
     def test_other_harnesses_have_no_self_check(self):
